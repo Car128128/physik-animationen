@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kräfteaddition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: knappe Tafelsprache für Klasse 9, groß lesbar auf iPad und Beamer.
+IDEA: eine schwere Holzkiste auf Pflaster, an Seilen gezogen – die Seile sind die Kraftpfeile.
+PICTURE: Draufsicht auf Pflasterhof mit Kreideraster (1 Kästchen = 10 N), Kiste, Seile mit Griffschlaufen zum Ziehen.
+COLOUR and TYPE: Pflastergrau, Holzbraun; F1 Blau, F2 Grün, F3 Orange, Fres Signalrot; Archivo 800 + Atkinson Hyperlegible.
+LAYOUT: eine Bildschirmhöhe: Kopfzeile mit Modi, Bühne füllt den Rest, Messwerte und Schalter darunter.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#15171b);--bg2:light-dark(#fff,#21242a);--ink:light-dark(#16181c,#eef0f3);--mut:light-dark(#5d6470,#a7aeb9);--line:light-dark(#d6d2ca,#363a42);--c1:#1d6fe0;--c2:#23944a;--c3:#e07a12;--cr:#d7261e;--c4:#8a4fd1;--c5:#0a8f95}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px max(2vw,12px) 8px}
+h1{font:800 clamp(22px,3vw,30px)/1.05 Archivo,system-ui,sans-serif;margin:0 auto 0 0}
+.seg{display:inline-flex;background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{min-height:42px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--ink);font:700 16px "Atkinson Hyperlegible",system-ui;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.stage{position:relative;flex:1;margin:0 max(2vw,12px);border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+:root[data-theme=dark] #floor{filter:brightness(.78)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #floor{filter:brightness(.78)}}
+.tag{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.85);color:#222;font-size:14px;pointer-events:none}
+.hint{position:absolute;right:10px;top:10px;padding:4px 10px;border-radius:8px;background:rgba(22,24,28,.8);color:#fff;font-size:14px;pointer-events:none;transition:opacity .6s}
+.eqb{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:6px 14px;border-radius:10px;background:#16181c;color:#fff;font:700 16px Archivo;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
+.eqb.on{opacity:1}
+.panel{padding:8px max(2vw,12px) max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.read{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.r{font-size:17px;white-space:nowrap}.r b{font:800 24px Archivo;margin-left:4px}
+.r i{display:inline-block;width:14px;height:5px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.r.res b{color:var(--cr)}
+.eq{font-size:17px;color:var(--mut)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tg{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:700 16px "Atkinson Hyperlegible";cursor:pointer;white-space:nowrap}
+.tg[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.go{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--cr);color:#fff;font:800 17px Archivo;cursor:pointer;margin-left:auto}
+.go:disabled{opacity:.5}
+[hidden]{display:none!important}
+.seg .sl{align-self:center;padding:0 6px 0 8px;font-size:15px;color:var(--mut)}
+#num button{min-width:38px;padding:0 6px}#breset{font-size:22px;padding:0 12px}
+.ck{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg2);font-weight:700;cursor:pointer;white-space:nowrap}
+.ck input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.ck:focus-within{outline:3px solid var(--c1);outline-offset:2px}
+sub{font-size:.7em}
+@media(max-width:600px){.r b{font-size:20px}.go{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kräfteaddition</h1>
+  <div class="seg" id="modes">
+    <button data-m="gleich" aria-pressed="true">Gleiche Richtung</button>
+    <button data-m="gegen" aria-pressed="false">Gegenrichtung</button>
+    <button data-m="winkel" aria-pressed="false">Beliebiger Winkel</button>
+  </div>
+</header>
+<div class="stage" id="stage">
+  <svg id="floor" aria-hidden="true"></svg>
+  <svg id="scene" role="img" aria-label="Kiste mit Seilen und Kraftpfeilen"></svg>
+  <div class="tag" id="tag">1 Kästchen ≙ 10 N</div>
+  <div class="hint" id="hint">Seilschlaufen mit dem Finger ziehen</div>
+  <div class="eqb" id="eqb">Kräftegleichgewicht: F<sub>res</sub> = 0 N</div>
+</div>
+<div class="panel">
+  <div class="read" id="read"></div>
+  <div class="ctl">
+    <div class="seg" id="num" aria-label="Anzahl der Kräfte"><span class="sl">Anzahl</span><button data-n="1" aria-pressed="false">1</button><button data-n="2" aria-pressed="true">2</button><button data-n="3" aria-pressed="false">3</button><button data-n="4" aria-pressed="false">4</button><button data-n="5" aria-pressed="false">5</button></div>
+    <div class="seg" id="con">
+      <button data-c="aus" aria-pressed="true">Pfeile</button>
+      <button data-c="par" aria-pressed="false" id="bpar" hidden>Parallelogramm</button>
+      <button data-c="kette" aria-pressed="false">Aneinanderhängen</button>
+    </div>
+    <label class="ck"><input type="checkbox" id="cres" checked><span>F<sub>res</sub></span></label>
+    <label class="ck"><input type="checkbox" id="cbox" checked> Kiste</label>
+    <label class="ck"><input type="checkbox" id="csnap" checked> Einrasten</label>
+    <button class="tg" id="breset" aria-label="Zurücksetzen" title="Zurücksetzen">↺</button>
+    <button class="go" id="bgo">Ziehen ▶</button>
+  </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),floor=$('floor'),scene=$('scene');
+const COL=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)'],HEX=['#1d6fe0','#23944a','#e07a12','#8a4fd1','#0a8f95'],RED='#d7261e';
+const NAMES=['F₁','F₂','F₃','F₄','F₅'];
+const pol=(r,a)=>[Math.round(r*Math.cos(a*Math.PI/180)*1e4)/1e4,Math.round(r*Math.sin(a*Math.PI/180)*1e4)/1e4];
+const PRE={gleich:[[40,0],[30,0],[20,0],[30,0],[20,0]],gegen:[[50,0],[-30,0],[20,0],[-40,0],[30,0]],winkel:[pol(40,0),pol(30,90),pol(30,225),pol(25,135),pol(20,300)]};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let st={mode:'gleich',F:[],n:2,con:'aus',res:true,box:true,snap:true};
+let W=0,H=0,s=1,ox=0,oy=0,cs=60,sp=0,conT=1,conT0=0,drag=-1,dragOff=null,anim=null,hover=-1,raf=0;
+const setF=()=>{st.F=PRE[st.mode].map(v=>({x:v[0],y:v[1]}))};
+setF();
+const forces=()=>st.F.slice(0,st.n);
+const sum=()=>forces().reduce((a,v)=>({x:a.x+v.x,y:a.y+v.y}),{x:0,y:0});
+const len=v=>Math.hypot(v.x,v.y);
+const fmt=n=>(Math.round(n*10)/10).toLocaleString('de-DE');
+const oneD=()=>st.mode!=='winkel';
+const fmax=()=>st.mode==='winkel'?60:st.mode==='gleich'?Math.min(100,Math.floor(300/st.n/5)*5):100;
+const defDir=i=>st.mode==='gegen'&&PRE.gegen[i][0]<0?-1:1;
+
+function layout(){
+  const r=stage.getBoundingClientRect();W=r.width;H=r.height;
+  const m=Math.min(W,H),n=st.n;
+  cs=Math.max(46,Math.min(88,m*(st.mode==='winkel'?.13:.15)));
+  if(oneD()&&n>2)cs=Math.min(140,Math.max(cs,26*((n%2?n+1:n)-1)+22));
+  const sl=n%2?n+1:n;sp=oneD()?Math.min(cs*.4,(cs-22)/(sl-1)):0;
+  if(st.mode==='gleich'){ox=Math.max(cs*.6+16,W*.1);oy=H*.36;s=(W-ox-60)/Math.min(n*100,300)}
+  else if(st.mode==='gegen'){ox=W/2;oy=H*.36;s=(W/2-60)/100}
+  else{ox=W/2;oy=H/2;s=(m/2-40)/70}
+  if(oneD())s=Math.min(s,(H*.55)/60);
+  drawFloor();drawScene();
+}
+function drawFloor(){
+  const g=10*s,P=g*2;let t='';
+  let rnd=7;const R=()=>(rnd=(rnd*16807)%2147483647)/2147483647;
+  const x0=ox-Math.ceil(ox/P)*P,y0=oy-Math.ceil(oy/P)*P;
+  for(let y=y0;y<H;y+=P)for(let x=x0;x<W;x+=P){const l=78+R()*8,h=36+R()*10;t+=`<rect x="${x+1.2}" y="${y+1.2}" width="${P-2.4}" height="${P-2.4}" rx="${Math.min(4,P*.08)}" fill="hsl(${h} 9% ${l}%)"/>`}
+  let gl='';
+  for(let x=ox-Math.floor(ox/g)*g;x<W;x+=g)gl+=`M${x.toFixed(1)} 0V${H}`;
+  for(let y=oy-Math.floor(oy/g)*g;y<H;y+=g)gl+=`M0 ${y.toFixed(1)}H${W}`;
+  floor.innerHTML=`<defs><filter id="nz" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .33  0 0 0 0 .3  0 0 0 .55 -.1"/></filter></defs>
+  <rect width="${W}" height="${H}" fill="#a39d90"/>${t}<rect width="${W}" height="${H}" filter="url(#nz)" opacity=".5"/>
+  <path d="${gl}" stroke="rgba(255,255,255,.6)" stroke-width="1.2" fill="none"/>
+  <path d="M${ox} 0V${H}M0 ${oy}H${W}" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-dasharray="6 6" fill="none"/>`;
+}
+function crate(){
+  const h=cs/2,b=cs*.13,p=[];
+  for(let i=1;i<4;i++){const y=-h+b+(cs-2*b)*i/4;p.push(`M${-h+b} ${y}H${h-b}`)}
+  const n=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,c])=>`<circle cx="${a*(h-b/2)}" cy="${c*(h-b/2)}" r="${cs*.022}" fill="#3a2814"/>`).join('');
+  return `<rect x="${-h+5}" y="${-h+7}" width="${cs}" height="${cs}" rx="4" fill="rgba(0,0,0,.28)"/>
+  <rect x="${-h}" y="${-h}" width="${cs}" height="${cs}" rx="3" fill="#a8723f" stroke="#5a3a1c" stroke-width="1.5"/>
+  <rect x="${-h+b}" y="${-h+b}" width="${cs-2*b}" height="${cs-2*b}" fill="#c99a62"/>
+  <path d="${p.join('')}" stroke="#8e6033" stroke-width="1.4"/>
+  <path d="M${-h+b*1.2} ${h-b*1.2}L${h-b*1.2} ${-h+b*1.2}" stroke="#a8723f" stroke-width="${b*.9}" stroke-linecap="square"/>
+  <path d="M${-h+b} ${-h+b}L${h-b} ${-h+b}" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+  <path d="M${-h*.55} ${-h*.3}q${h*.3} ${-h*.08} ${h*.6} 0M${-h*.2} ${h*.35}q${h*.3} ${h*.06} ${h*.6} 0" stroke="rgba(90,58,28,.35)" stroke-width="1" fill="none"/>${n}`;
+}
+// vertical offset of rope attachment in 1D modes
+const off=i=>{if(!oneD()||i<0)return 0;const n=st.n,sl=n%2?n+1:n,j=n%2&&i>=(n-1)/2?i+1:i;return(j-(sl-1)/2)*sp};
+const P=(v,i)=>({x:ox+v.x*s,y:oy-v.y*s+off(i)});
+function arrow(x1,y1,x2,y2,c,w,op=1,dash=''){
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1.5)return'';
+  const hl=Math.min(w*4.2,L*.6),hw=w*2.4,ux=dx/L,uy=dy/L,bx=x2-ux*hl,by=y2-uy*hl;
+  return `<g opacity="${op}"><path d="M${x1} ${y1}L${bx+ux} ${by+uy}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${dash?`stroke-dasharray="${dash}"`:''}/><path d="M${x2} ${y2}L${bx-uy*hw} ${by+ux*hw}L${bx+uy*hw} ${by-ux*hw}Z" fill="${c}" stroke="${c}" stroke-width="1" stroke-linejoin="round"/></g>`;
+}
+const HALO='paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;';
+function label(x,y,txt,val,c,op=1){
+  return `<text x="${x}" y="${y}" text-anchor="middle" fill="${c}" opacity="${op}" style="${HALO}font:800 17px Archivo,sans-serif">${txt}<tspan x="${x}" dy="17" style="font:700 14px 'Atkinson Hyperlegible',sans-serif">${val}</tspan></text>`;
+}
+function label1(x,y,txt,val,c,anchor){
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="central" fill="${c}" style="${HALO}font:800 15px Archivo,sans-serif">${txt} <tspan style="font:700 13px 'Atkinson Hyperlegible',sans-serif">${val}</tspan></text>`;
+}
+function lblPos(a,b,i){
+  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1;let nx=-dy/L,ny=dx/L;
+  if(oneD()){nx=0;ny=(i===0?-1:1)}
+  return{x:b.x-dx/L*18+nx*24,y:b.y-dy/L*18+ny*24-6};
+}
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+function unit(v,i){const L=len(v);return L>1e-6?{x:v.x/L,y:-v.y/L}:{x:defDir(i),y:0}}
+function drawScene(){
+  const F=forces(),R=sum(),t=ease(conT),n=F.length,box=st.box;
+  let ropes='',arr='',hd='',con='';
+  F.forEach((v,i)=>{
+    const a={x:ox,y:oy+off(i)},b=P(v,i),u=unit(v,i);
+    const hx=b.x+u.x*16,hy=b.y+u.y*16,cx=hx+u.x*6,cy=hy+u.y*6,act=drag===i||hover===i;
+    if(box){
+      ropes+=`<path d="M${a.x} ${a.y}L${hx} ${hy}" stroke="#7a5a2e" stroke-width="10" stroke-linecap="round"/><path d="M${a.x} ${a.y}L${hx} ${hy}" stroke="#d8b97f" stroke-width="7" stroke-dasharray="4 3" stroke-linecap="round"/>`;
+      hd+=`<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#7a5a2e" stroke-width="7"/><circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#d8b97f" stroke-width="4" stroke-dasharray="4 3"/>`;
+    }else hd+=`<circle cx="${cx}" cy="${cy}" r="10" fill="#fff" stroke="${HEX[i]}" stroke-width="4"/>`;
+    if(act)hd+=`<circle cx="${cx}" cy="${cy}" r="20" fill="${HEX[i]}" opacity=".25"/>`;
+    arr+=arrow(a.x,a.y,b.x,b.y,COL[i],5);
+    if(oneD()&&n>2){const neg=u.x<0;arr+=label1(cx+(neg?-16:16),cy,NAMES[i],fmt(len(v))+' N',HEX[i],neg?'end':'start')}
+    else{const lp=lblPos(a,b,i);arr+=label(lp.x,lp.y,NAMES[i],fmt(len(v))+' N',HEX[i])}
+  });
+  if(st.con!=='aus'&&!anim&&n>1){
+    if(oneD()){
+      const by=oy+cs/2+44;let x=ox,y=by,prev=Math.sign(F[0].x)||1;
+      con+=`<path d="M${ox} ${by-20}V${by+30+n*8}" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-dasharray="3 3"/>`;
+      let cum=0;
+      F.forEach((v,i)=>{const sg=Math.sign(v.x)||prev;if(i>0&&sg!==prev)y+=9;prev=sg;const sx=ox+cum*s*(i?t:1);con+=arrow(sx,y,sx+v.x*s,y,COL[i],5);cum+=v.x});
+      if(st.res)con+=arrow(ox,y+24,ox+R.x*s,y+24,RED,6,t);
+    }else if(st.con==='par'&&n===2){
+      const p1=P(F[0],0),p2=P(F[1],1);
+      con+=arrow(p1.x,p1.y,p1.x+F[1].x*s*t,p1.y-F[1].y*s*t,COL[1],3,.85,'7 6')+arrow(p2.x,p2.y,p2.x+F[0].x*s*t,p2.y-F[0].y*s*t,COL[0],3,.85,'7 6');
+    }else{
+      let cx=0,cy=0;
+      F.forEach((v,i)=>{if(i>0){const sx=ox+cx*s*t,sy=oy-cy*s*t;con+=arrow(sx,sy,sx+v.x*s,sy-v.y*s,COL[i],4,.9)}cx+=v.x;cy+=v.y});
+    }
+  }
+  let res='';
+  if(st.res&&len(R)>.05){
+    const e=P(R,-1),op=st.con==='aus'||oneD()||n<2?1:Math.max(.25,t);
+    res=arrow(ox,oy,e.x,e.y,RED,7,op);
+    const lp=lblPos({x:ox,y:oy},e,-1);
+    res+=label(oneD()?e.x-22:lp.x,oneD()?oy+(cs/2)+(st.con==='aus'?26:16):lp.y,'F<tspan dy="4" style="font-size:12px">res</tspan>',fmt(len(R))+' N',RED,op);
+  }
+  const tx=anim?anim.dx:0,ty=anim?anim.dy:0;
+  scene.innerHTML=`<g transform="translate(${tx} ${ty})">${ropes}${box?`<g transform="translate(${ox} ${oy})">${crate()}</g>`:''}${con}${arr}${res}<circle cx="${ox}" cy="${oy}" r="${box?4.5:6}" fill="#16181c" stroke="#fff" stroke-width="1.5"/>${hd}</g>`;
+  $('eqb').classList.toggle('on',len(R)<.05&&n>1&&st.mode!=='gleich');
+  readout(F,R);
+}
+function readout(F,R){
+  const n=F.length;
+  let h=F.map((v,i)=>`<span class="r"><i style="background:${COL[i]}"></i>${NAMES[i]}<b>${fmt(len(v))} N</b></span>`).join('');
+  if(st.mode==='winkel'&&n===2){const a=Math.acos(Math.max(-1,Math.min(1,(F[0].x*F[1].x+F[0].y*F[1].y)/(len(F[0])*len(F[1])||1))))*180/Math.PI;h+=`<span class="r">Winkel F₁/F₂<b>${Math.round(a)}°</b></span>`}
+  h+=`<span class="r res"><i style="background:var(--cr)"></i>F<sub>res</sub><b>${st.res?fmt(len(R))+' N':'?'}</b></span>`;
+  let e='';const nm=F.map((v,i)=>NAMES[i]);
+  if(st.res&&n>1){
+    if(st.mode==='gleich')e=`F<sub>res</sub> = ${nm.join(' + ')} = ${F.map(v=>fmt(len(v))+' N').join(' + ')} = ${fmt(R.x)} N`;
+    else if(st.mode==='gegen'){
+      const r=F.filter(v=>v.x>0).reduce((q,v)=>q+v.x,0),l=-F.filter(v=>v.x<0).reduce((q,v)=>q+v.x,0);
+      e=Math.abs(r-l)<.05?`nach rechts ${fmt(r)} N, nach links ${fmt(l)} N: die Kräfte heben sich auf`:`nach rechts ${fmt(r)} N, nach links ${fmt(l)} N → F<sub>res</sub> = ${fmt(Math.abs(r-l))} N nach ${r>l?'rechts':'links'}`;
+    }else{const S=F.reduce((q,v)=>q+len(v),0);e=`F<sub>res</sub> ist ${len(R)<S-.05?'kleiner als':'gleich'} ${nm.join(' + ')} = ${fmt(S)} N`}
+  }
+  $('read').innerHTML=h+(e?`<span class="eq">${e}</span>`:'');
+}
+const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawScene()})};
+function tick(now){
+  let more=false;
+  if(conT<1){conT=RM?1:Math.min(1,(now-conT0)/700);more=conT<1}
+  if(anim){
+    const R=sum(),e=(now-anim.t0)/1000,L=len(R)||1,dir={x:R.x/L,y:-R.y/L};
+    const k=0.42*Math.min(W,H)/(0.5*100*1.3*1.3);
+    let d;
+    if(e<1.3)d=0.5*Math.min(len(R),150)*e*e*k;else if(e<1.8)d=anim.dm;else if(e<2.4){d=anim.dm*(1-ease((e-1.8)/.6))}else{anim=null;$('bgo').disabled=false;drawScene();return}
+    if(e<1.3)anim.dm=d;
+    anim.dx=dir.x*d;anim.dy=dir.y*d;more=true;
+  }
+  drawScene();if(more)requestAnimationFrame(tick);
+}
+function startCon(){conT=0;conT0=performance.now();requestAnimationFrame(tick)}
+function pt(e){const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function pick(p){
+  let best=-1,bd=40;
+  forces().forEach((v,i)=>{const b=P(v,i),u=unit(v,i);
+    for(const k of[0,22]){const d=Math.hypot(p.x-(b.x+u.x*k),p.y-(b.y+u.y*k));if(d<bd){bd=d;best=i}}});
+  return best;
+}
+function setFrom(i,p){
+  const M=fmax(),q=st.snap?5:1;let x=(p.x-ox)/s-dragOff.x,y=(oy+off(i)-p.y)/s-dragOff.y;
+  if(oneD()){
+    y=0;x=Math.round(x/q)*q;
+    x=st.mode==='gleich'?Math.max(0,Math.min(M,x)):Math.max(-M,Math.min(M,x));
+  }else{
+    let r=Math.hypot(x,y),a=Math.atan2(y,x);
+    r=Math.max(5,Math.min(M,Math.round(r/q)*q));
+    const aq=q*Math.PI/180;a=Math.round(a/aq)*aq;
+    x=Math.round(r*Math.cos(a)*1e3)/1e3;y=Math.round(r*Math.sin(a)*1e3)/1e3;
+  }
+  st.F[i]={x,y};
+}
+stage.addEventListener('pointerdown',e=>{
+  if(anim)return;const p=pt(e),i=pick(p);if(i<0)return;
+  drag=i;const b=P(st.F[i],i);dragOff={x:(p.x-b.x)/s,y:(b.y-p.y)/s};
+  stage.setPointerCapture(e.pointerId);$('hint').style.opacity=0;req();e.preventDefault();
+});
+stage.addEventListener('pointermove',e=>{
+  const p=pt(e);
+  if(drag>=0){setFrom(drag,p);req();return}
+  if(e.pointerType==='mouse'){const h=pick(p);if(h!==hover){hover=h;stage.style.cursor=h>=0?'grab':'';req()}}
+});
+const end=()=>{if(drag>=0){drag=-1;dragOff=null;req()}};
+stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+function press(sel,attr,val){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(val)))}
+function clampAll(){const M=fmax();st.F=st.F.map(v=>{const L=len(v);return L>M?{x:v.x*M/L,y:v.y*M/L}:v})}
+function syncCon(){
+  $('bpar').hidden=oneD()||st.n!==2;
+  if(st.con==='par'&&$('bpar').hidden)setCon('kette');
+}
+function setCon(c){st.con=c;press('#con button','c',c);startCon()}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||anim)return;st.mode=b.dataset.m;press('#modes button','m',st.mode);setF();clampAll();syncCon();layout();if(st.con!=='aus')startCon()});
+$('num').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||anim)return;const n=+b.dataset.n;
+  for(let i=st.n;i<n;i++){const v=PRE[st.mode][i];st.F[i]={x:v[0],y:v[1]}}
+  st.n=n;press('#num button','n',n);clampAll();syncCon();layout();if(st.con!=='aus')startCon()});
+$('con').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCon(b.dataset.c)});
+$('cres').onchange=function(){st.res=this.checked;req()};
+$('cbox').onchange=function(){st.box=this.checked;req()};
+$('csnap').onchange=function(){st.snap=this.checked};
+$('breset').onclick=()=>{if(anim)return;setF();clampAll();req()};
+$('bgo').onclick=function(){if(anim)return;const R=sum();if(len(R)<.05){$('eqb').animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.12)'},{transform:'translateX(-50%) scale(1)'}],{duration:400});return}
+  anim={t0:performance.now(),dx:0,dy:0,dm:0};this.disabled=true;requestAnimationFrame(tick)};
+new ResizeObserver(()=>layout()).observe(stage);
+layout();
+}
+</script>
+</body>
+</html>

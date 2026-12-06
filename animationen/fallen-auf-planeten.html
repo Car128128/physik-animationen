@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fallen auf Planeten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: klare Tafelsprache für Klasse 9, groß genug für Beamer und Tablet.
+IDEA: eine Reihe Falltürme im All – derselbe Körper fällt auf jedem Himmelskörper.
+PICTURE: nebeneinander stehende Fallschächte mit eigenem Boden; Kugel per Finger hochziehen, loslassen, Aufprall.
+COLOUR and TYPE: Nachthimmel #0b1020, Sternenweiß, Akzent Signalorange #ff8a3d; Archivo 800 + Atkinson Hyperlegible.
+LAYOUT: Titel klein oben, Falltürme als Bühne, Steuerung darunter, dann Federkraftmesser, Tabelle, Merksatz.
+*/
+:root{color-scheme:dark;--bg:#0b1020;--bg2:#121a33;--ink:#eef2ff;--mut:#a9b3d6;--line:#2a3560;--acc:#ff8a3d;--ok:#7fe0c0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1d2a5a 0,transparent 60%),var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.2vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .3em}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,34px);margin-top:.2em}
+p{margin:.3em 0 .8em;max-width:70ch}.mut{color:var(--mut)}
+.lead{font-size:18px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 8px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
+.chip i{width:24px;height:24px;border-radius:50%;flex:none}
+.chip[aria-pressed=true]{border-color:var(--acc);background:#2a1d18}
+.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stage{display:grid;grid-template-columns:54px repeat(var(--n),minmax(0,1fr));gap:8px;height:min(62vh,560px);min-height:380px;touch-action:none;user-select:none;-webkit-user-select:none}
+.ruler{position:relative;margin-top:84px;margin-bottom:46px;border-right:2px solid var(--line);font-size:13px;color:var(--mut)}
+.ruler span{position:absolute;right:6px;transform:translateY(-50%);white-space:nowrap}
+.ruler span::after{content:"";position:absolute;right:-8px;top:50%;width:6px;border-top:2px solid var(--line)}
+.lane{position:relative;display:flex;flex-direction:column;border-radius:14px;background:linear-gradient(#0f1630,#0b1020);border:1px solid var(--line);overflow:hidden}
+.head{height:84px;padding:8px 6px 0;text-align:center;flex:none}
+.head .disk{width:34px;height:34px;border-radius:50%;margin:0 auto 4px;box-shadow:inset -6px -6px 10px rgba(0,0,0,.45)}
+.head b{display:block;font-family:Archivo;font-size:16px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head small .u{}.head small{font-size:13px;color:var(--mut);white-space:nowrap}
+.shaft{position:relative;flex:1}
+.ghost{position:absolute;left:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--acc);opacity:.55}
+.ball{position:absolute;left:50%;width:40px;height:40px;margin-left:-20px;margin-top:-40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#ffb27a 18%,#ff8a3d 45%,#9b3d0c 100%);box-shadow:0 4px 12px rgba(0,0,0,.5);cursor:grab;z-index:2;transform-origin:50% 100%}
+.ball.car{background:none;border-radius:0;box-shadow:none;width:50px;height:119px;margin-left:-25px;margin-top:-119px}.ball.car .cv{position:absolute;inset:0;transform-origin:50% 100%;will-change:transform,opacity}.ball.car .cb{opacity:0}.ball.car svg{width:100%;height:100%;display:block}.ball.car.drag{box-shadow:none;filter:drop-shadow(0 0 6px rgba(255,138,61,.9))}
+.ball.drag{cursor:grabbing;box-shadow:0 0 0 6px rgba(255,138,61,.35)}
+.ball.squash{animation:sq .35s ease-out}
+@keyframes sq{0%{transform:scale(1.35,.6)}60%{transform:scale(.92,1.08)}100%{transform:none}}
+.ground{height:46px;flex:none;position:relative;border-top:3px solid rgba(255,255,255,.25)}
+.lane.shake{animation:sh .3s}
+@keyframes sh{0%,100%{transform:none}25%{transform:translateX(-4px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+.dust.glass{width:5px;height:5px;border-radius:1px}.own{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px}.own input{width:110px;font:inherit;font-size:16px;min-height:44px;padding:4px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink)}.own .err{color:#ff6b6b;font-size:14px}
+.dust{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:3}
+.clock{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:700 17px Archivo;white-space:nowrap;text-shadow:0 1px 3px #000}
+.hgt{position:absolute;left:4px;font-size:13px;color:var(--acc);font-weight:700;white-space:nowrap;transform:translateY(-50%);pointer-events:none}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.mode{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);font:800 17px Archivo;cursor:pointer}
+.mode[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0d04}
+body:not([data-mode=fall]) .only-fall,body:not([data-mode=jump]) .only-jump,body:not([data-mode=long]) .only-long{display:none!important}
+.stage.wide{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--n),minmax(0,1fr));gap:6px}
+.track{display:grid;grid-template-columns:118px minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(#0f1630,#0b1020);min-height:0}
+.tl{display:flex;align-items:center;gap:8px;padding:6px 8px;border-right:1px solid var(--line)}.tl .disk{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset -5px -5px 8px rgba(0,0,0,.45)}
+.tl b{display:block;font-family:Archivo;font-size:15px;line-height:1.1}.tl small{font-size:12px;color:var(--mut);white-space:nowrap}
+.tz{position:relative;min-height:0}.lground{position:absolute;left:0;right:0;bottom:0;height:22%}
+.board{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
+.ticks span{position:absolute;bottom:2px;transform:translateX(-50%);font-size:11px;color:#3b2f1a;font-weight:700;white-space:nowrap}
+.tz .ghost{width:6px;height:6px;margin:0 0 -3px -3px;opacity:.6}
+.lp{position:absolute;height:45%;aspect-ratio:60/180;transform:translateX(-62%);bottom:22%}
+.flag{position:absolute;bottom:22%;height:60%;border-left:2px solid var(--ok);pointer-events:none}.flag span{position:absolute;top:0;left:4px;font:700 14px Archivo;color:var(--ok);white-space:nowrap;background:rgba(11,16,32,.75);padding:0 4px;border-radius:4px}
+.lclock{position:absolute;right:8px;top:4px;font:700 14px Archivo;white-space:nowrap}
+@media(max-width:600px){.track{grid-template-columns:70px minmax(0,1fr)}.tl .disk{display:none}.tl b{font-size:12px}}
+.person{position:absolute;left:50%;transform:translateX(-50%);aspect-ratio:60/180;z-index:2;cursor:pointer}
+.person svg{width:100%;height:100%;display:block;overflow:visible;transform-origin:50% 100%;transition:transform .12s}
+.peak{position:absolute;left:6%;right:6%;border-top:2px dashed var(--ok);pointer-events:none}
+.peak span{position:absolute;right:0;bottom:2px;font:700 14px Archivo;color:var(--ok);white-space:nowrap}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}.seg button{min-height:48px;min-width:72px;padding:0 16px;border:0;background:var(--bg2);color:var(--ink);font:700 16px "Atkinson Hyperlegible";cursor:pointer}.seg button+button{border-left:1.5px solid var(--line)}.seg button[aria-pressed=true]{background:#2a1d18;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.pick .chips{display:contents}.pick .own{margin:0}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.hd h1{margin:0}.hd .modes{margin:0}
+@media(min-width:600px) and (min-height:500px){
+.band.top{height:100dvh;min-height:560px;padding:12px max(2vw,14px)}
+.top .wrap{height:100%;display:flex;flex-direction:column}
+.top h1{font-size:clamp(22px,2.6vw,32px)}
+.top .lead{font-size:15px;margin:6px 0 4px}
+.top .pick{gap:6px;margin:6px 0 8px}
+.top .chip{min-height:38px;font-size:15px;padding:3px 12px 3px 6px}.top .chip i{width:20px;height:20px}
+.top .own{margin:0;font-size:15px;gap:6px}.top .own input,.top .own button{min-height:38px}
+.top .stage{flex:1;height:auto;min-height:260px}
+.top .ctrl{margin-top:10px;gap:8px 18px}
+.top .mode{min-height:42px}
+.top .hint{font-size:14px;margin:6px 0 0}
+}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:16px}
+button.main{min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--acc);color:#1a0d04;font:800 18px Archivo;cursor:pointer}
+button.sec{min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:700 16px "Atkinson Hyperlegible";cursor:pointer}
+label{display:inline-flex;align-items:center;gap:8px;font-size:16px;min-height:44px}
+input[type=range]{width:min(240px,60vw);accent-color:var(--acc);height:32px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+select,input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:4px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink)}
+input[type=number]{width:100px}
+.hint{font-size:15px;color:var(--mut);margin-top:8px}
+.alt{background:#0e1428;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:16px;margin-top:10px}
+th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:700;font-size:14px;white-space:normal}
+td .d{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-2px}
+tr.sel td{background:#1a2142}
+.bar{display:inline-block;height:10px;border-radius:5px;background:var(--acc);vertical-align:middle;margin-left:8px}
+.merke{border-left:6px solid var(--ok);background:#0f2a28;padding:14px 18px;border-radius:0 12px 12px 0;margin-top:18px}
+.merke b{color:var(--ok)}
+.src{font-size:14px;color:var(--mut)}.src a{color:#9cc3ff}
+.scroll{overflow-x:auto}
+@media(max-width:700px){.stage{grid-template-columns:40px repeat(var(--n),minmax(0,1fr));gap:4px}.head b{font-size:13px}.head small,.clock{font-size:12px}.ball{width:30px;height:30px;margin-left:-15px;margin-top:-30px}.ball.car{width:34px;height:81px;margin-left:-17px;margin-top:-81px}.sc svg{height:260px}.sc .f{font-size:16px}.hgt{display:none}.head small .u{display:none}.ghost{margin-top:2px}}
+@media(prefers-reduced-motion:reduce){.ball.squash,.lane.shake{animation:none}}
+</style>
+</head>
+<body data-mode="fall">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3473c"/><stop offset=".55" stop-color="#b3221b"/><stop offset="1" stop-color="#6e1410"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe9ff"/><stop offset="1" stop-color="#5c8fbf"/></linearGradient><radialGradient id="rim"><stop offset="0" stop-color="#eee"/><stop offset=".7" stop-color="#9aa0a8"/><stop offset="1" stop-color="#555"/></radialGradient><linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#2f6fb3"/><stop offset=".6" stop-color="#3f86cf"/><stop offset="1" stop-color="#255a94"/></linearGradient></defs></svg>
+<section class="band top"><div class="wrap">
+<div class="hd"><h1>Wie schnell fällt etwas auf anderen Himmelskörpern?</h1>
+<div class="modes" role="group" aria-label="Versuch wählen"><button class="mode" data-mode="fall" aria-pressed="true">Fallen lassen</button><button class="mode" data-mode="jump" aria-pressed="false">Person springt hoch</button><button class="mode" data-mode="long" aria-pressed="false">Weitsprung</button></div></div>
+<p class="lead only-fall">Zieh den Ball oder das Auto mit dem Finger oder der Maus nach oben und lass los. Auf jedem Himmelskörper fällt der Körper aus derselben Höhe, ohne Luftwiderstand.</p>
+<p class="lead only-long">Eine Person nimmt Anlauf und springt in die Sandgrube. Tippe auf eine Person oder auf „Springen!“. Alle laufen gleich schnell an und springen gleich ab.</p>
+<p class="lead only-jump">Eine Person springt aus dem Stand hoch. Tippe auf eine Person oder auf „Springen!“. Alle springen gleichzeitig und drücken sich überall gleich stark ab.</p>
+<div class="pick"><div class="chips" id="chips" aria-label="Himmelskörper auswählen"></div>
+<div class="own"><label for="gown">Eigener Ortsfaktor g =</label><input id="gown" inputmode="decimal" value="5" aria-describedby="gerr"> <span>N/kg</span><button class="sec" id="gok">Übernehmen</button><span class="err" id="gerr"></span></div></div>
+<div class="stage" id="stage"></div>
+<div class="ctrl">
+<button class="main only-fall" id="drop">Fallen lassen</button>
+<div class="seg only-fall" id="obj" role="group" aria-label="Fallender Körper"><button data-obj="ball" aria-pressed="true">Ball</button><button data-obj="car" aria-pressed="false">Auto</button></div>
+<button class="sec only-fall" id="reset">Nach oben</button>
+<label class="only-fall">Höhe <input type="range" id="h" min="1" max="20" step="0.5" value="10"> <b id="hv" style="min-width:4.5em">10 m</b></label>
+<button class="main only-jump" id="jump">Springen!</button>
+<button class="main only-long" id="ljump">Springen!</button>
+<label class="only-long">Weite auf der Erde <input type="range" id="lw" min="0" max="8.95" step="0.05" value="6"> <b id="lwv" style="min-width:4.5em">6,00 m</b></label>
+<label class="only-jump">Sprunghöhe auf der Erde <select id="ej"><option value="0.3">0,30 m</option><option value="0.5" selected>0,50 m</option><option value="0.8">0,80 m</option></select></label>
+<label>Tempo <select id="speed"><option value="1">Echtzeit</option><option value="0.5">Zeitlupe ½</option><option value="0.2" selected>Zeitlupe ⅕</option><option value="0.1">Zeitlupe 1/10</option></select></label>
+<label class="only-fall"><input type="checkbox" id="together" checked> alle gemeinsam fallen lassen</label>
+<label><input type="checkbox" id="trail" checked> Spur alle 0,1 s</label>
+<label><input type="checkbox" id="hide"> Ergebnisse erst am Ende zeigen</label>
+</div>
+<p class="hint only-jump">Annahme: Die Person drückt sich überall gleich stark vom Boden ab, sie hat also beim Absprung überall dieselbe Geschwindigkeit. Je kleiner g, desto langsamer wird sie abgebremst: Sie fliegt höher und länger. Die Punkte zeigen die Hüfte alle 0,1 s. Maßstab: Die Person ist 1,80 m groß.</p>
+</div></section>
+
+
+<section class="band"><div class="wrap">
+<h2>Alle Ortsfaktoren im Vergleich</h2>
+<div class="scroll"><table id="tab"></table></div>
+<div class="merke"><b>Merke:</b> Die <b>Masse</b> m eines Körpers ist überall gleich. Die <b>Gewichtskraft</b> F<sub>G</sub> = m · g hängt vom <b>Ortsfaktor</b> g ab. 1 N/kg ist dasselbe wie 1 m/s². Je größer g, desto größer die Gewichtskraft und desto schneller fällt ein Körper. Die Fallzeit aus der Höhe h ist t = √(2h : g). Wer überall gleich stark abspringt, kommt auf dem Mond etwa sechsmal so hoch wie auf der Erde.</div>
+<p class="src" style="margin-top:16px">Werte: NASA, Planetary Fact Sheets (<a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/">nssdc.gsfc.nasa.gov/planetary/factsheet</a>). Erde mit dem Schulwert 9,81 N/kg. Asteroid (Armageddon): vorgegebener Wert 0,35 N/kg für den Asteroiden aus dem Film. Jupiter, Saturn, Uranus und Neptun haben keine feste Oberfläche: Angegeben ist g am Äquator in der Höhe, in der der Gasdruck so groß ist wie auf der Erde (1 bar). Weil diese Planeten schnell rotieren, ist g an den Polen größer (Jupiter im Mittel etwa 25,9 N/kg; viele Schulbücher nennen 24,8 N/kg).</p>
+</div></section>
+
+<script>
+{
+const B=[
+{id:'sonne',n:'Sonne',g:274,c:'radial-gradient(circle at 35% 35%,#fff6b0,#ffcc33 45%,#ff7b00)',gr:'#ff9d2e'},
+{id:'merkur',n:'Merkur',g:3.70,c:'radial-gradient(circle at 35% 35%,#d9d4cc,#8c8780)',gr:'#7d776f'},
+{id:'venus',n:'Venus',g:8.87,c:'radial-gradient(circle at 35% 35%,#fff0c2,#d9a55b)',gr:'#b98a4b'},
+{id:'erde',n:'Erde',g:9.81,c:'radial-gradient(circle at 35% 35%,#9fd8ff,#2f7fd6 55%,#2d8a4e)',gr:'#3d8b4f'},
+{id:'mond',n:'Mond',g:1.62,c:'radial-gradient(circle at 35% 35%,#f2f2f2,#9a9a9a)',gr:'#8f8f8f'},
+{id:'mars',n:'Mars',g:3.71,c:'radial-gradient(circle at 35% 35%,#ffb08a,#c1440e)',gr:'#a8461d'},
+{id:'jupiter',n:'Jupiter',g:23.12,c:'repeating-linear-gradient(170deg,#e9d2b0 0 5px,#c08a5a 5px 9px)',gr:'#a8825a'},
+{id:'saturn',n:'Saturn',g:8.96,c:'repeating-linear-gradient(172deg,#f4e3b5 0 6px,#d1b27a 6px 10px)',gr:'#c2a46c'},
+{id:'uranus',n:'Uranus',g:8.69,c:'radial-gradient(circle at 35% 35%,#e3fbff,#7fd3e0)',gr:'#6fbac6'},
+{id:'neptun',n:'Neptun',g:11.00,c:'radial-gradient(circle at 35% 35%,#a9c4ff,#2f55d4)',gr:'#3552b8'},
+{id:'asteroid',n:'Asteroid (Armageddon)',g:0.35,c:'radial-gradient(circle at 30% 30%,#b9ada0,#6b5f55 60%,#3d342e)',gr:'#5e544b'},
+{id:'pluto',n:'Pluto (Zwergplanet)',g:0.62,c:'radial-gradient(circle at 35% 35%,#f3e2cf,#a88a6c)',gr:'#9a8064'},
+{id:'eigen',n:'Eigener Wert',g:5,c:'conic-gradient(#ff8a3d,#7fe0c0,#9cc3ff,#ff8a3d)',gr:'#6c6f8a'}
+];
+const $=s=>document.querySelector(s);
+const fmt=(x,d=2)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtF=x=>x>=100?fmt(x,0):x>=10?fmt(x,1):fmt(x,2);
+let HMAX=20,mode='fall',obj='ball';
+const v0=()=>Math.sqrt(2*9.81*(+$('#ej').value));
+const PT={
+ stand:{h:[30,13],sh:[[20,35],[40,35]],el:[[15,62],[45,62]],ha:[[16,88],[44,88]],hp:[[25,94],[35,94]],kn:[[25,132],[35,132]],an:[[25,170],[35,170]]},
+ crouch:{h:[30,45],sh:[[20,67],[40,67]],el:[[12,90],[48,90]],ha:[[9,112],[51,112]],hp:[[24,122],[36,122]],kn:[[13,143],[47,143]],an:[[22,170],[38,170]]},
+ air:{h:[30,13],sh:[[20,35],[40,35]],el:[[12,14],[48,14]],ha:[[9,-10],[51,-10]],hp:[[25,94],[35,94]],kn:[[26,133],[34,133]],an:[[27,172],[33,172]]}};
+function personSVG(pose){const p=PT[pose],L=(a,b,c)=>`M${a[0]} ${a[1]} L${b[0]} ${b[1]} L${c[0]} ${c[1]}`,mid=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ const [hx,hy]=p.h,sk='#e9b48f',air=pose==='air';
+ let s=`<svg viewBox="0 0 60 180" aria-hidden="true">`;
+ for(let i=0;i<2;i++){s+=`<path d="${L(p.hp[i],p.kn[i],p.an[i])}" stroke="#2b2f3d" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const a=p.an[i],dir=i?1:-1;s+=air?`<ellipse cx="${a[0]+dir*1}" cy="${a[1]+5}" rx="4.5" ry="7" fill="#f2f2f2" stroke="#9aa" stroke-width="1"/>`:`<ellipse cx="${a[0]+dir*2.5}" cy="${a[1]+4}" rx="7" ry="3.8" fill="#f2f2f2" stroke="#9aa" stroke-width="1"/>`}
+ s+=`<rect x="${hx-3.5}" y="${hy+8}" width="7" height="${p.sh[0][1]-hy-6}" rx="3" fill="${sk}"/>`;
+ s+=`<path d="M${p.sh[0][0]-2} ${p.sh[0][1]+2} Q${hx} ${p.sh[0][1]-4} ${p.sh[1][0]+2} ${p.sh[1][1]+2} L${p.hp[1][0]+3} ${p.hp[1][1]+2} L${p.hp[0][0]-3} ${p.hp[0][1]+2} Z" fill="url(#sh)"/>`;
+ s+=`<path d="M${p.hp[0][0]-3} ${p.hp[0][1]-1} H${p.hp[1][0]+3}" stroke="#4a3526" stroke-width="3"/>`;
+ for(let i=0;i<2;i++){s+=`<path d="${L(p.sh[i],p.el[i],p.ha[i])}" stroke="${sk}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const m=mid(p.sh[i],p.el[i],.55);s+=`<path d="M${p.sh[i][0]} ${p.sh[i][1]} L${m[0]} ${m[1]}" stroke="url(#sh)" stroke-width="9" stroke-linecap="round"/><circle cx="${p.ha[i][0]}" cy="${p.ha[i][1]}" r="3.6" fill="${sk}"/>`}
+ s+=`<ellipse cx="${hx-9}" cy="${hy+1}" rx="2" ry="3" fill="${sk}"/><ellipse cx="${hx+9}" cy="${hy+1}" rx="2" ry="3" fill="${sk}"/><ellipse cx="${hx}" cy="${hy}" rx="9" ry="11" fill="${sk}"/>`;
+ s+=`<path d="M${hx-9.5} ${hy+1} Q${hx-11} ${hy-13} ${hx} ${hy-12} Q${hx+11} ${hy-13} ${hx+9.5} ${hy+1} Q${hx+7} ${hy-6} ${hx} ${hy-6} Q${hx-6} ${hy-7} ${hx-9.5} ${hy+1}Z" fill="#4a2e1e"/>`;
+ s+=`<circle cx="${hx-3.3}" cy="${hy+1}" r="1.1" fill="#2a1a10"/><circle cx="${hx+3.3}" cy="${hy+1}" r="1.1" fill="#2a1a10"/><path d="M${hx-3} ${hy+6} q3 ${air?3:2} 6 0" stroke="#9a5b45" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
+ return s}
+function carSVG(c){c=Math.max(0,c);const f=n=>n.toFixed(1),Lz=Math.min(172,22+c*1.3),X0=196-Lz,
+ X=x=>x<=X0?x+c:X0+c+(x-X0)*(Lz-c)/Lz,inZ=x=>x>X0&&c>2,a=Math.min(3,c/12);
+ const P=[[6,42],[12,36],[38,32],[60,15],[116,15],[140,34],[180,38],[192,41],[196,48]];
+ const top=x=>{for(let i=1;i<P.length;i++)if(x<=P[i][0]){const[p,q]=[P[i-1],P[i]];return p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0])}return 48};
+ let pts=[],j=0;for(let x=6;x<=196;x+=6){const z=inZ(x)?(j++%2?a:-a):0;pts.push([X(x),top(x)+z*.6])}
+ j=0;for(let x=196;x>=6;x-=6){const z=inZ(x)?(j++%2?a:-a):0;pts.push([X(x),66+z*.5])}
+ const body='M'+pts.map(p=>f(p[0])+' '+f(p[1])).join(' L')+' Z';
+ const cr=c>14,gone=c>45,glass=gone?'#141a2e':'url(#gl)',W=(xs,yt)=>xs.map((x,i)=>`${f(X(x))} ${f(yt[i])}`).join(' L');
+ let s=`<svg viewBox="0 0 84 200" aria-hidden="true" style="overflow:visible"><g transform="translate(84 0) rotate(90)">`;
+ s+=`<path d="${body}" fill="url(#cb)" stroke="#4a0d0a" stroke-width="1.2" stroke-linejoin="round"/>`;
+ s+=`<path d="M${W([132,116,94,94],[34,19,19,34])} Z" fill="${glass}" stroke="#2a2f3a" stroke-width="1.5"/><path d="M${W([86,86,63,46],[34,19,19,34])} Z" fill="${glass}" stroke="#2a2f3a" stroke-width="1.5"/>`;
+ if(cr&&!gone)s+=`<path d="M${f(X(122))} 24 l-6 5 l3 6 M${f(X(108))} 20 l-5 8 l4 5 M${f(X(70))} 22 l5 6 l-3 5" stroke="#fff" stroke-width=".9" fill="none" opacity=".9"/>`;
+ if(gone)s+=`<path d="M${f(X(52))} 34 l2 -3 l2 3 M${f(X(75))} 34 l2 -3 l2 3 M${f(X(100))} 34 l2 -3 l2 3 M${f(X(124))} 34 l2 -3 l2 3" fill="#b8dcff" opacity=".8"/>`;
+ s+=`<path d="M${f(X(90))} 36 L${f(X(90))} 64" stroke="#5a100c" stroke-width="1.2"/><rect x="${f(X(100))}" y="42" width="9" height="2.4" rx="1" fill="#3a0907"/><rect x="${f(X(70))}" y="42" width="9" height="2.4" rx="1" fill="#3a0907"/>`;
+ s+=`<path d="M${f(X(30))} 50 Q${f(X(100))} 47 ${f(X(172))} 50" stroke="rgba(255,255,255,.35)" stroke-width="1.5" fill="none"/>`;
+ if(c>2)for(let x=X0+8;x<192;x+=Math.max(10,Lz/5))s+=`<path d="M${f(X(x))} ${f(top(x)+2)} l${f(-a*.5)} 8 l${f(a*.5)} 8 l${f(-a*.5)} 8 l${f(a*.5)} 6" stroke="#5a0d09" stroke-width="1.1" fill="none" opacity=".8"/>`;
+ s+=`<ellipse cx="${f(X(191))}" cy="45" rx="${f(c>6?2.5:4)}" ry="3" fill="${c>6?'#6f6f60':'#fff6c8'}"/><rect x="4" y="43" width="5" height="6" rx="1.5" fill="#ff3b30" transform="translate(${f(c)} 0)"/>`;
+ s+=`<rect x="${f(X(186))}" y="58" width="${f(Math.max(4,12-c*.3))}" height="7" rx="2" fill="#2a2d33" transform="${c>15?`rotate(${f(Math.min(35,c*.6))} ${f(X(186))} 61)`:''}"/><rect x="${f(2+c)}" y="58" width="12" height="7" rx="2" fill="#2a2d33"/>`;
+ for(const cx of [45,155]){const x=X(cx),sq=inZ(cx)?Math.max(.55,(Lz-c)/Lz):1;s+=`<ellipse cx="${f(x)}" cy="66" rx="${f(19*sq)}" ry="15" fill="#120a0a"/><ellipse cx="${f(x)}" cy="69" rx="${f(15*sq)}" ry="15" fill="#1b1b1e"/><ellipse cx="${f(x)}" cy="69" rx="${f(8.5*sq)}" ry="8.5" fill="url(#rim)"/><circle cx="${f(x)}" cy="69" r="2" fill="#444"/>`}
+ return s+'</g></svg>'}
+
+let sel=['mond','mars','erde','jupiter'];
+let H=10, st={}, anim=null;
+
+function chips(){
+ $('#chips').innerHTML=B.map(b=>`<button class="chip" data-id="${b.id}" aria-pressed="${sel.includes(b.id)}"><i style="background:${b.c}"></i>${b.n} <span class="mut">${fmt(b.g,b.g>=100?0:2)}</span></button>`).join('');
+}
+$('#chips').addEventListener('click',e=>{
+ const c=e.target.closest('.chip');if(!c)return;const id=c.dataset.id;
+ if(sel.includes(id)){if(sel.length>1)sel=sel.filter(x=>x!==id)}
+ else{if(sel.length>=6)sel.shift();sel.push(id)}
+ sel=B.filter(b=>sel.includes(b.id)).sort((a,b)=>a.g-b.g).map(b=>b.id);
+ build();
+});
+const bodies=()=>sel.map(id=>B.find(b=>b.id===id));
+
+const SP={
+ run1:{h:[38,15],sh:[32,38],hp:[27,94],fa:[[42,60],[52,48]],ba:[[20,62],[12,82]],fl:[[44,122],[40,158]],bl:[[18,128],[2,146]]},
+ run2:{h:[38,15],sh:[32,38],hp:[27,94],fa:[[22,62],[16,84]],ba:[[42,60],[52,48]],fl:[[30,132],[28,170]],bl:[[40,118],[30,140]]},
+ fly:{h:[34,14],sh:[30,36],hp:[26,92],fa:[[42,42],[54,30]],ba:[[40,46],[52,36]],fl:[[44,104],[60,116]],bl:[[42,110],[58,124]]},
+ land:{h:[44,80],sh:[38,100],hp:[22,150],fa:[[48,118],[58,132]],ba:[[46,120],[56,136]],fl:[[40,140],[58,168]],bl:[[38,146],[56,172]]},
+ stand:{h:[32,14],sh:[30,36],hp:[28,94],fa:[[33,64],[34,90]],ba:[[27,64],[26,90]],fl:[[30,132],[30,170]],bl:[[27,132],[27,170]]}};
+function sideSVG(pose){const p=SP[pose],sk='#e9b48f',sk2='#c99474',L=(a,b,c)=>`M${a[0]} ${a[1]} L${b[0]} ${b[1]} L${c[0]} ${c[1]}`;
+ const [hx,hy]=p.h,shoe=(a,c)=>`<ellipse cx="${a[0]+4}" cy="${a[1]+3}" rx="7" ry="3.5" fill="${c}"/>`;
+ let s=`<svg viewBox="0 0 60 180" aria-hidden="true" style="overflow:visible">`;
+ s+=`<path d="${L(p.sh,p.ba[0],p.ba[1])}" stroke="${sk2}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+ s+=`<path d="${L(p.hp,p.bl[0],p.bl[1])}" stroke="#1f2330" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+shoe(p.bl[1],'#bfc6cc');
+ s+=`<path d="M${p.sh[0]-9} ${p.sh[1]-3} Q${p.sh[0]} ${p.sh[1]-7} ${p.sh[0]+9} ${p.sh[1]-3} L${p.hp[0]+9} ${p.hp[1]+2} L${p.hp[0]-9} ${p.hp[1]+2} Z" fill="url(#sh)" stroke-linejoin="round"/>`;
+ s+=`<path d="${L(p.hp,p.fl[0],p.fl[1])}" stroke="#2b2f3d" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+shoe(p.fl[1],'#f2f2f2');
+ s+=`<path d="M${p.sh[0]} ${p.sh[1]} L${hx-2} ${hy+9}" stroke="${sk}" stroke-width="7" stroke-linecap="round"/>`;
+ s+=`<ellipse cx="${hx}" cy="${hy}" rx="9.5" ry="11" fill="${sk}"/><path d="M${hx-9.5} ${hy+2} Q${hx-10} ${hy-13} ${hx+2} ${hy-11} Q${hx+9} ${hy-10} ${hx+8} ${hy-4} Q${hx} ${hy-6} ${hx-3} ${hy+1} Z" fill="#4a2e1e"/><circle cx="${hx+5}" cy="${hy}" r="1.2" fill="#2a1a10"/><path d="M${hx+4} ${hy+6} q2 1 4 0" stroke="#9a5b45" stroke-width="1.2" fill="none"/>`;
+ s+=`<path d="${L(p.sh,p.fa[0],p.fa[1])}" stroke="${sk}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M${p.sh[0]} ${p.sh[1]} L${(p.sh[0]+p.fa[0][0])/2} ${(p.sh[1]+p.fa[0][1])/2}" stroke="url(#sh)" stroke-width="9" stroke-linecap="round"/>`;
+ return s+'</svg>'}
+const TH=20*Math.PI/180,RUN=13,TRUN=1.6;
+const lv=()=>Math.sqrt((+$('#lw').value)*9.81/Math.sin(2*TH));
+const lr=g=>{const v=lv();return v*v*Math.sin(2*TH)/g};
+function buildL(bs){const stage=$('#stage');stage.classList.add('wide');
+ const D=Math.max(1,...bs.map(b=>lr(b.g)))*1.1,v=lv(),HM=Math.max(0.05,...bs.map(b=>(v*Math.sin(TH))**2/(2*b.g)));
+ const raw=D/6,mag=10**Math.floor(Math.log10(raw)),st2=[1,2,5,10].map(k=>k*mag).find(k=>k>=raw);
+ stage.dataset.d=D;stage.dataset.hm=HM;
+ stage.innerHTML=bs.map(b=>{let tk='';for(let m=0;m<=D;m+=st2)tk+=`<span style="left:${RUN+m/D*(97-RUN)}%">${fmt(m,m%1?1:0)} m</span>`;
+  return `<div class="track" data-id="${b.id}"><div class="tl"><div class="disk" style="background:${b.c}"></div><div><b>${b.n.replace(/ \(.*\)/,'')}</b><small>g = ${fmt(b.g,b.g>=100?0:2)}</small></div></div><div class="tz"><div class="lground" style="background:linear-gradient(90deg,${b.gr} 0 ${RUN}%,#d9c08a ${RUN}% 100%)"><div class="board" style="left:${RUN}%"></div><div class="ticks">${tk}</div></div><div class="flag" hidden><span></span></div><div class="person lp" role="button" tabindex="0" aria-label="Person auf ${b.n}: Weitsprung">${sideSVG('stand')}</div><div class="lclock"></div></div></div>`}).join('');
+}
+function posL(id,s){const tr=$(`.track[data-id="${id}"]`);if(!tr)return;const stage=$('#stage'),D=+stage.dataset.d,HM=+stage.dataset.hm,g=B.find(b=>b.id===id).g,v=lv();
+ const p=tr.querySelector('.person'),X=x=>RUN+x/D*(97-RUN);
+ let left,yv=0,pose='stand';
+ if(s.ph==='run'){left=Math.min(1,s.c/TRUN)*RUN-1;pose=Math.floor(s.c/0.13)%2?'run1':'run2'}
+ else if(s.ph==='air'){left=X(v*Math.cos(TH)*s.t);yv=(v*Math.sin(TH)*s.t-g*s.t*s.t/2)/HM;pose='fly'}
+ else if(s.done){left=X(lr(g));pose='land'}else{left=1}
+ p.style.left=left+'%';p.style.bottom=`calc(22% + ${yv*30}%)`;if(p.dataset.pose!==pose){p.dataset.pose=pose;p.innerHTML=sideSVG(pose)}
+ const hide=$('#hide').checked&&!allDone(),fl=tr.querySelector('.flag');fl.hidden=!s.done||hide;
+ if(s.done){const R=lr(g);fl.style.left=X(R)+'%';fl.querySelector('span').textContent=R<10?fmt(R,2)+' m':fmt(R,1)+' m'}
+ tr.querySelector('.lclock').textContent=s.ph==='air'||s.done?(hide?'…':'Flug: '+fmt(s.t,2)+' s'):'';
+}
+function ljump(){if(mode!=='long')return;for(const id in st){const s=st[id];Object.assign(s,{ph:'run',c:0,t:0,done:false,falling:true,ghost:0});clearGhostsL(id)}if(!anim)loop()}
+function clearGhostsL(id){document.querySelectorAll(`.track[data-id="${id}"] .ghost`).forEach(g=>g.remove())}
+function stepL(dt){const v=lv(),stage=$('#stage'),D=+stage.dataset.d,HM=+stage.dataset.hm;
+ for(const id in st){const s=st[id];if(!s.falling)continue;const g=B.find(b=>b.id===id).g,T=2*v*Math.sin(TH)/g;
+  if(s.ph==='run'){s.c+=dt;if(s.c>=TRUN){s.ph='air';s.t=0}}
+  else if(s.ph==='air'){s.t=Math.min(s.t+dt,T);
+   if($('#trail').checked)while(s.ghost+0.1<=s.t+1e-9){s.ghost+=0.1;const x=v*Math.cos(TH)*s.ghost,y=v*Math.sin(TH)*s.ghost-g*s.ghost**2/2;const d=document.createElement('div');d.className='ghost';d.style.left=(RUN+x/D*(97-RUN))+'%';d.style.top='auto';d.style.bottom=`calc(22% + ${y/HM*30}% + 20%)`;$(`.track[data-id="${id}"] .tz`).appendChild(d)}
+   if(s.t>=T){s.ph='land';s.c=0;s.done=true;sand(id)}}
+  else if(s.ph==='land'){s.c+=dt;if(s.c>=0.3){s.ph='idle';s.falling=false}}
+  posL(id,s)}
+ if(allDone())drawAll()}
+function sand(id){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const tr=$(`.track[data-id="${id}"] .tz`),p=tr.querySelector('.person');
+ for(let i=0;i<8;i++){const d=document.createElement('div');d.className='dust';d.style.background='#e8d29c';d.style.left=p.style.left;d.style.bottom='22%';tr.appendChild(d);
+  const a=Math.PI*(0.15+0.7*Math.random()),sp=10+Math.random()*25;d.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*sp}px,${-Math.sin(a)*sp}px)`,opacity:0}],{duration:500+Math.random()*300}).onfinish=()=>d.remove()}}
+
+function build(){
+ stop();chips();
+ const bs=bodies(),stage=$('#stage');
+ stage.style.setProperty('--n',bs.length);stage.classList.remove('wide');
+ if(mode==='long'){buildL(bs);st={};bs.forEach(b=>st[b.id]={ph:'idle',c:0,t:0,done:false,falling:false,ghost:0});drawAll();table();return}
+ if(mode==='jump'){const v=v0();HMAX=Math.max(3,...bs.map(b=>v*v/(2*b.g)+1.9));HMAX=Math.ceil(HMAX)}else HMAX=20;
+ const stp=HMAX<=4?0.5:HMAX<=8?1:HMAX<=16?2:5,step2=innerWidth<700?stp*2:stp;
+ let r='';for(let m=0;m<=HMAX+1e-9;m+=step2)r+=`<span style="top:${100-m/HMAX*100}%">${fmt(m,m%1?1:0)} m</span>`;
+ stage.innerHTML=`<div class="ruler">${r}</div>`+bs.map(b=>`<div class="lane" data-id="${b.id}"><div class="head"><div class="disk" style="background:${b.c}"></div><b>${b.n.replace(/ \(.*\)/,'')}</b><small>g = ${fmt(b.g,b.g>=100?0:2)}<span class="u"> N/kg</span></small></div><div class="shaft">${mode==='jump'?`<div class="peak" hidden><span></span></div><div class="person" style="height:${1.8/HMAX*100}%;bottom:0" role="button" tabindex="0" aria-label="Person auf ${b.n}: springen">${personSVG('stand')}</div>`:`<div class="hgt"></div><div class="ball${obj==='car'?' car':''}" role="slider" tabindex="0" aria-label="${obj==='car'?'Auto':'Ball'} ${b.n}">${obj==='car'?`<div class="cv ca">${carSVG(0)}</div><div class="cv cb"></div>`:''}</div>`}</div><div class="ground" style="background:linear-gradient(${b.gr},#0b1020)"><div class="clock"></div></div></div>`).join('');
+ st={};bs.forEach(b=>st[b.id]={k:0,y:mode==='jump'?0:H,t:0,v:0,falling:false,done:false,h0:H,ghost:0,ph:'idle',c:0});
+ drawAll();table();
+}
+function pos(id){const s=st[id];if(mode==='long')return posL(id,s);const lane=$(`.lane[data-id="${id}"]`);if(!lane)return;
+ if(mode==='long')return posL(id,s);
+ if(mode==='jump')return posJ(id,s,lane);
+ const ball=lane.querySelector('.ball');ball.style.top=(100-s.y/HMAX*100)+'%';if(obj==='car'&&!s.done&&s.k){s.k=0;ball.querySelectorAll('.cv').forEach(c=>c.getAnimations().forEach(x=>x.cancel()))}
+ const hg=lane.querySelector('.hgt');hg.style.top=(100-s.y/HMAX*100)+'%';hg.textContent=s.falling||s.done?'':fmt(s.y,1)+' m';
+ const ck=lane.querySelector('.clock');
+ if(s.falling||s.done){const g=B.find(b=>b.id===id).g;ck.textContent=($('#hide').checked&&!allDone())?'…':'t = '+fmt(s.t,2)+' s'+(s.done?' · '+fmt(g*s.t*3.6,0)+' km/h':'')}else ck.textContent='';
+}
+function posJ(id,s,lane){const p=lane.querySelector('.person'),g=B.find(b=>b.id===id).g,v=v0(),hm=v*v/(2*g);
+ p.style.bottom=(s.y/HMAX*100)+'%';const pose=s.ph==='crouch'||s.ph==='land'?'crouch':s.ph==='air'?'air':'stand';if(p.dataset.pose!==pose){p.dataset.pose=pose;p.innerHTML=personSVG(pose)}
+ const hide=$('#hide').checked&&!allDone(),pk=lane.querySelector('.peak');
+ const show=(s.ph==='air'&&s.t>=v/g)||s.done;pk.hidden=!show||hide;pk.style.bottom=((hm+1.8)/HMAX*100)+'%';
+ pk.querySelector('span').textContent='h = '+(hm<0.1?fmt(hm*100,1)+' cm':fmt(hm,2)+' m');
+ const ck=lane.querySelector('.clock');ck.textContent=s.ph==='idle'&&!s.done?'':hide?'…':'Flug: '+fmt(s.t,2)+' s';
+}
+const allDone=()=>Object.values(st).every(s=>!s.falling);
+function drawAll(){for(const id in st)pos(id)}
+function clearGhosts(id){document.querySelectorAll(`.lane[data-id="${id}"] .ghost`).forEach(g=>g.remove())}
+function setH(h,ids){H=Math.max(0.5,Math.min(HMAX,h));$('#h').value=H;$('#hv').textContent=fmt(H,1)+' m';
+ (ids||Object.keys(st)).forEach(id=>{const s=st[id];s.y=H;s.h0=H;s.t=0;s.falling=false;s.done=false;clearGhosts(id)});drawAll();table()}
+function drop(ids){
+ ids.forEach(id=>{const s=st[id];s.h0=s.y;s.t=0;s.falling=true;s.done=false;s.ghost=0;clearGhosts(id);
+  if(obj==='car'){const g=B.find(b=>b.id===id).g,kmh=Math.sqrt(2*g*s.h0)*3.6;s.kf=Math.min(150,0.6*(kmh/56)**2*44);const l=$(`.lane[data-id="${id}"] .ball`);l.querySelectorAll('.cv').forEach(c=>c.getAnimations().forEach(x=>x.cancel()));l.querySelector('.cb').innerHTML=carSVG(s.kf);s.k=0}});
+ if(!anim)loop();
+}
+function jump(){if(mode!=='jump')return;const ids=Object.keys(st);
+ ids.forEach(id=>{const s=st[id];s.ph='crouch';s.c=0;s.t=0;s.y=0;s.ghost=0;s.done=false;s.falling=true;clearGhosts(id)});
+ if(!anim)loop()}
+function loop(){let last=performance.now();const tick=now=>{const dt=Math.min(.05,(now-last)/1000)*(+$('#speed').value);last=now;mode==='long'?stepL(dt):mode==='jump'?stepJ(dt):step(dt);anim=Object.values(st).some(s=>s.falling)?requestAnimationFrame(tick):null;if(!anim)drawAll()};anim=requestAnimationFrame(tick)}
+function stepJ(dt){const v=v0();
+ for(const id in st){const s=st[id];if(!s.falling)continue;const g=B.find(b=>b.id===id).g,tA=2*v/g;
+  if(s.ph==='crouch'){s.c+=dt;if(s.c>=0.18){s.ph='air';s.t=0}}
+  else if(s.ph==='air'){s.t=Math.min(s.t+dt,tA);s.y=Math.max(0,v*s.t-g*s.t*s.t/2);
+   if($('#trail').checked)while(s.ghost+0.1<=s.t+1e-9){s.ghost+=0.1;const yy=v*s.ghost-g*s.ghost*s.ghost/2;if(yy<=0)break;const d=document.createElement('div');d.className='ghost';d.style.left='calc(50% + 34px)';d.style.top=(100-(yy+1.0)/HMAX*100)+'%';$(`.lane[data-id="${id}"] .shaft`).appendChild(d)}
+   if(s.t>=tA){s.y=0;s.ph='land';s.c=0;s.done=true}}
+  else if(s.ph==='land'){s.c+=dt;if(s.c>=0.2){s.ph='idle';s.falling=false}}
+  pos(id)}
+ if(allDone())drawAll();
+}
+function step(dt){
+ for(const id in st){const s=st[id];if(!s.falling)continue;const g=B.find(b=>b.id===id).g;
+  const tEnd=Math.sqrt(2*s.h0/g);s.t=Math.min(s.t+dt,tEnd);s.y=s.h0-g*s.t*s.t/2;
+  if($('#trail').checked)while(s.ghost+0.1<=s.t+1e-9){s.ghost+=0.1;const yy=s.h0-g*s.ghost*s.ghost/2;if(yy<=0)break;const d=document.createElement('div');d.className='ghost';d.style.top=`calc(${100-yy/HMAX*100}% - ${$('.ball').offsetHeight/2}px)`;$(`.lane[data-id="${id}"] .shaft`).appendChild(d)}
+  if(s.t>=tEnd){s.y=0;s.falling=false;s.done=true;crash(id,g*tEnd)}
+  pos(id)}
+ if(allDone())drawAll();
+}
+function crash(id,v){
+ const lane=$(`.lane[data-id="${id}"]`),ball=lane.querySelector('.ball'),b=B.find(x=>x.id===id);
+ if(obj==='car'){const S=st[id],kf=S.kf||0,dur=Math.min(1500,140/(+$('#speed').value)),r=(200-kf)/200;S.k=1;
+  ball.querySelector('.ca').animate([{transform:'scaleY(1)',opacity:1},{transform:`scaleY(${r})`,opacity:0}],{duration:dur,easing:'cubic-bezier(.2,.8,.4,1)',fill:'forwards'});
+  ball.querySelector('.cb').animate([{opacity:0},{opacity:1}],{duration:dur*0.8,easing:'ease-out',fill:'forwards'});
+  if(kf>8&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const sh=lane.querySelector('.shaft'),bh=ball.offsetHeight;for(let i=0;i<Math.min(14,4+Math.round(kf/8));i++){const d=document.createElement('div');d.className='dust glass';d.style.background='#cfe9ff';d.style.left='50%';d.style.bottom=(bh*0.45)+'px';sh.appendChild(d);
+   const ang=Math.PI*(0.15+0.7*Math.random()),sp=30+Math.random()*kf*0.6+20;d.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(ang)*sp*(Math.random()<.5?-1:1)}px,${-Math.sin(ang)*sp*0.5+bh*0.45}px) rotate(${Math.random()*360}deg)`,opacity:.2}],{duration:700+Math.random()*400,easing:'cubic-bezier(.2,.6,.5,1)'}).onfinish=()=>d.remove()}}}
+ else{ball.classList.remove('squash');void ball.offsetWidth;ball.classList.add('squash')}
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(v>8){lane.classList.remove('shake');void lane.offsetWidth;lane.classList.add('shake')}
+ const sh=lane.querySelector('.shaft'),n=Math.min(obj==='car'?12:20,4+Math.round(v/2));
+ for(let i=0;i<n;i++){const d=document.createElement('div');d.className='dust';d.style.background=b.gr;d.style.left='50%';d.style.bottom='0';sh.appendChild(d);
+  const a=Math.PI*(0.1+0.8*Math.random()),sp=(20+Math.random()*30)*Math.min(3,0.5+v/15);
+  d.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*sp*(Math.random()<.5?-1:1)}px,${-Math.sin(a)*sp*0.8}px)`,opacity:0}],{duration:600+Math.random()*300,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove()}
+}
+function stop(){if(anim)cancelAnimationFrame(anim);anim=null}
+
+// Ziehen mit Finger/Maus
+let dragId=null;
+$('#stage').addEventListener('pointerdown',e=>{const ball=e.target.closest('.ball');if(!ball)return;e.preventDefault();
+ dragId=ball.closest('.lane').dataset.id;ball.classList.add('drag');ball.setPointerCapture(e.pointerId);
+ const ids=$('#together').checked?Object.keys(st):[dragId];ids.forEach(id=>{st[id].falling=false;st[id].done=false;st[id].t=0;clearGhosts(id)});moveTo(e)});
+function moveTo(e){const sh=$(`.lane[data-id="${dragId}"] .shaft`).getBoundingClientRect();const y=(sh.bottom-e.clientY+15)/sh.height*HMAX;
+ const h=Math.max(0.5,Math.min(HMAX,Math.round(y*2)/2));
+ if($('#together').checked)setH(h);else{st[dragId].y=h;st[dragId].h0=h;pos(dragId)}}
+$('#stage').addEventListener('pointermove',e=>{if(dragId)moveTo(e)});
+const up=()=>{if(!dragId)return;document.querySelectorAll('.ball.drag').forEach(b=>b.classList.remove('drag'));
+ drop($('#together').checked?Object.keys(st):[dragId]);dragId=null};
+$('#stage').addEventListener('pointerup',up);$('#stage').addEventListener('pointercancel',up);
+$('#stage').addEventListener('keydown',e=>{const ball=e.target.closest('.ball');if(!ball)return;
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setH(H+(e.key==='ArrowUp'?1:-1))}
+ if(e.key===' '||e.key==='Enter'){e.preventDefault();drop(Object.keys(st))}});
+
+$('#jump').onclick=jump;$('#ljump').onclick=ljump;
+$('#lw').oninput=e=>{$('#lwv').textContent=fmt(+e.target.value,2)+' m';build()};
+$('#obj').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.obj===obj)return;obj=b.dataset.obj;$('#obj').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));build()};
+const setOwn=()=>{const v=parseFloat(String($('#gown').value).replace(',','.'));
+ if(!(v>=0.1&&v<=1000)){$('#gerr').textContent='Bitte eine Zahl zwischen 0,1 und 1000 eingeben.';return}
+ $('#gerr').textContent='';B.find(b=>b.id==='eigen').g=v;if(!sel.includes('eigen')){if(sel.length>=6)sel.shift();sel.push('eigen')}
+ sel=B.filter(b=>sel.includes(b.id)).sort((a,b)=>a.g-b.g).map(b=>b.id);build()};
+$('#gok').onclick=setOwn;$('#gown').addEventListener('keydown',e=>{if(e.key==='Enter')setOwn()});$('#gown').addEventListener('change',setOwn);
+$('#ej').onchange=()=>{build()};
+document.querySelector('.modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;mode=b.dataset.mode;document.body.dataset.mode=mode;
+ document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed',x===b));build()};
+$('#stage').addEventListener('click',e=>{if(e.target.closest('.person')){mode==='long'?ljump():jump()}});
+$('#stage').addEventListener('keydown',e=>{if(e.target.closest('.person')&&(e.key===' '||e.key==='Enter')){e.preventDefault();mode==='long'?ljump():jump()}});
+$('#drop').onclick=()=>{const ids=Object.keys(st);ids.forEach(id=>{if(st[id].done){st[id].y=st[id].h0}});drop(ids)};
+$('#reset').onclick=()=>{stop();setH(H)};
+$('#h').oninput=e=>{stop();setH(+e.target.value)};
+$('#hide').onchange=drawAll;
+$('#trail').onchange=()=>{if(!$('#trail').checked)Object.keys(st).forEach(clearGhosts)};
+
+// Federkraftmesser
+const mass=()=>1;
+function table(){
+ const m=mass(),bs=[...B].sort((a,b)=>a.g-b.g),gmax=Math.log10(274);
+ $('#tab').innerHTML=`<thead><tr><th>Himmelskörper</th><th>Ortsfaktor g in N/kg</th><th>im Vergleich zur Erde</th><th>F<sub>G</sub> für ${fmtF(m)} kg</th><th>Fallzeit aus ${fmt(H,1)} m</th><th>Aufprall­geschwindigkeit</th><th>Sprunghöhe (Erde ${fmt(+$('#ej').value,2)} m)</th><th>Flugzeit beim Sprung</th><th>Weitsprung (Erde ${fmt(+$('#lw').value,2)} m)</th></tr></thead><tbody>`+
+ bs.map(b=>`<tr class="${sel.includes(b.id)?'sel':''}"><td><span class="d" style="background:${b.c}"></span>${b.n}</td><td>${fmt(b.g,b.g>=100?0:2)}</td><td>${fmt(b.g/9.81,2)} ×</td><td>${fmtF(m*b.g)} N</td><td>${fmt(Math.sqrt(2*H/b.g),2)} s</td><td>${fmt(Math.sqrt(2*H*b.g)*3.6,0)} km/h</td><td>${(()=>{const h=9.81*(+$('#ej').value)/b.g;return h<0.1?fmt(h*100,1)+' cm':fmt(h,2)+' m'})()}</td><td>${fmt(2*v0()/b.g,2)} s</td><td>${(()=>{const R=(+$('#lw').value)*9.81/b.g;return R<10?fmt(R,2)+' m':fmt(R,1)+' m'})()}</td></tr>`).join('')+'</tbody>';
+}
+let rw=innerWidth;addEventListener('resize',()=>{if((innerWidth<700)!==(rw<700)){rw=innerWidth;build()}});
+build();
+}
+</script>
+</body>
+</html>

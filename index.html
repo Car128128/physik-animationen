@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physik-Animationen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d2330; --muted:#5b6475; --accent:#2b5fd9; --line:#e3e1da; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171d; --card:#1e232c; --ink:#eef0f4; --muted:#a3abba; --accent:#7ea2ff; --line:#2c323d; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Atkinson Hyperlegible", system-ui, sans-serif; line-height:1.5; }
+  main { max-width:880px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-family:Archivo, sans-serif; font-weight:800; font-size:clamp(2rem,5vw,2.8rem); margin:0 0 8px; }
+  .lead { color:var(--muted); font-size:1.15rem; margin:0 0 36px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
+  a.card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; color:inherit; text-decoration:none; transition:transform .15s, border-color .15s; }
+  a.card:hover, a.card:focus-visible { transform:translateY(-2px); border-color:var(--accent); outline:none; }
+  .tag { font-size:.8rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; }
+  .card h2 { font-family:Archivo, sans-serif; font-weight:800; font-size:1.3rem; margin:6px 0 6px; }
+  .card p { margin:0; color:var(--muted); }
+  footer { margin-top:48px; color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Physik-Animationen</h1>
+  <p class="lead">Interaktive Animationen zum Ausprobieren für den Physikunterricht.</p>
+  <div class="grid">
+    <a class="card" href="animationen/fallen-auf-planeten.html">
+      <span class="tag">Kraft &amp; Bewegung</span>
+      <h2>Fallen auf Planeten</h2>
+      <p>Wie schnell fällt ein Gegenstand auf der Erde, dem Mond oder dem Jupiter? Vergleiche die Fallbeschleunigung.</p>
+    </a>
+    <a class="card" href="animationen/kraefteaddition.html">
+      <span class="tag">Kraft</span>
+      <h2>Kräfteaddition</h2>
+      <p>Zwei Kräfte wirken gleichzeitig: Finde die resultierende Kraft mit dem Kräfteparallelogramm.</p>
+    </a>
+  </div>
+  <footer>Klasse 9 · Physik</footer>
+</main>
+</body>
+</html>
